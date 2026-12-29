@@ -2,7 +2,7 @@
 
 Lightweight Russian AI assistant for Xiaomi Vela smartwatches.
 
-## Version 0.5.0
+## Version 0.5.1
 - Redesigned main screen for a round 480×480 watch display.
 - Large tap-to-start / tap-to-stop voice recording control.
 - Voice recording uses Vela `system.record`; Xiaomi Watch S5 is listed as supported by Xiaomi's Vela documentation.
