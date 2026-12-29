@@ -1,24 +1,49 @@
 {
   "package": "com.jawor.ai",
   "name": "JAWOR AI",
-  "versionName": "0.5.1",
-  "versionCode": 6,
+  "versionName": "0.5.2",
+  "versionCode": 7,
   "minPlatformVersion": 1000,
   "icon": "/common/icon-v5.svg",
-  "deviceTypeList": ["watch"],
-  "features": [
-    { "name": "system.router" },
-    { "name": "system.device" },
-    { "name": "system.prompt" },
-    { "name": "system.fetch" },
-    { "name": "system.record" },
-    { "name": "system.uploadtask" },
-    { "name": "system.audio" }
+  "deviceTypeList": [
+    "watch"
   ],
-  "config": { "logLevel": "log", "designWidth": "device-width" },
-  "display": { "backgroundColor": "#050b18" },
+  "features": [
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.device"
+    },
+    {
+      "name": "system.prompt"
+    },
+    {
+      "name": "system.fetch"
+    },
+    {
+      "name": "system.record"
+    },
+    {
+      "name": "system.uploadtask"
+    },
+    {
+      "name": "system.audio"
+    }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": "device-width"
+  },
+  "display": {
+    "backgroundColor": "#050b18"
+  },
   "router": {
     "entry": "pages/index",
-    "pages": { "pages/index": { "component": "index" } }
+    "pages": {
+      "pages/index": {
+        "component": "index"
+      }
+    }
   }
 }
