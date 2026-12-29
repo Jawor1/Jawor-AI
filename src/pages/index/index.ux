@@ -9,13 +9,13 @@
       </div>
     </div>
     <text class="brand">JAWOR AI</text>
-    <text class="subtitle">Задай вопрос</text>
+    <text class="subtitle">Короткие ответы на вопросы</text>
     <div class="query-box" @click="showKeyboard">
       <text class="query-text">{{ question || "Нажми сюда и введи вопрос" }}</text>
     </div>
     <div class="action-row">
       <div class="action-button" @click="clearQuestion"><text class="action-label">⌫</text></div>
-      <div class="search-button" @click="askQuestion"><text class="search-label">{{ loading ? "..." : "НАЙТИ" }}</text></div>
+      <div class="search-button" @click="askQuestion"><text class="search-label">{{ loading ? "..." : "СПРОСИТЬ" }}</text></div>
     </div>
     <text class="status">{{ status }}</text>
     <div class="answer-card">
@@ -39,7 +39,7 @@
         <text class="key special-key done-key" @click="hideKeyboard">ГОТОВО</text>
       </div>
     </div>
-    <text class="footnote">Ответы из русской Википедии</text>
+    <text class="footnote">ИИ • кратко и по существу</text>
   </div>
 </template>
 <script>
@@ -47,9 +47,9 @@ import fetch from '@system.fetch'
 export default {
   private: {
     question: "",
-    status: "Введи вопрос для поиска",
-    answerTitle: "Твой ответ",
-    answer: "Здесь появится краткая справка.",
+    status: "Введи вопрос и нажми «СПРОСИТЬ»",
+    answerTitle: "Ответ ИИ",
+    answer: "Здесь появится короткий и понятный ответ.",
     source: "",
     loading: false,
     keyboardVisible: false,
@@ -65,16 +65,16 @@ export default {
     this.keyboardVisible = false;
   },
   addChar(value) {
-    if (this.question.length < 90) this.question = this.question + value;
+    if (this.question.length < 120) this.question = this.question + value;
   },
   deleteChar() {
     this.question = this.question.slice(0, -1);
   },
   clearQuestion() {
     this.question = "";
-    this.status = "Введи вопрос для поиска";
-    this.answerTitle = "Твой ответ";
-    this.answer = "Здесь появится краткая справка.";
+    this.status = "Введи вопрос";
+    this.answerTitle = "Ответ ИИ";
+    this.answer = "Здесь появится короткий и понятный ответ.";
     this.source = "";
     this.keyboardVisible = true;
   },
@@ -86,68 +86,67 @@ export default {
       this.keyboardVisible = true;
       return;
     }
+    if (this.loading) return;
     this.keyboardVisible = false;
     this.loading = true;
-    this.status = "Ищу информацию...";
-    this.answerTitle = "Поиск";
-    this.answer = "Подожди немного";
+    this.status = "Думаю...";
+    this.answerTitle = "JAWOR AI";
+    this.answer = "Готовлю короткий ответ";
     this.source = "";
-    var searchUrl = "https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=" +
-      encodeURIComponent(q) + "&format=json&utf8=1&srlimit=1";
     fetch.fetch({
-      url: searchUrl,
+      url: "https://api.apisfreellm.com/v1/chat/completions",
+      method: "POST",
       responseType: "json",
-      header: { "User-Agent": "JAWOR-AI/0.2 (Xiaomi Vela watch)" },
+      header: { "Content-Type": "application/json", "Accept": "application/json" },
+      data: JSON.stringify({
+        model: "free-ai",
+        messages: [
+          {
+            role: "system",
+            content: "Ты JAWOR AI — лаконичный русскоязычный помощник для умных часов. Отвечай прямо на вопрос, обычно одним-двумя короткими предложениями. Давай конкретные факты и простые объяснения. Не начинай с приветствий и вводных фраз. Не используй Markdown, списки и длинные рассуждения, если пользователь явно их не просит. Для вычислений сразу давай результат. Если не уверен или не знаешь ответ, честно скажи об этом и не выдумывай."
+          },
+          { role: "user", content: q }
+        ],
+        temperature: 0.3,
+        max_tokens: 160,
+        stream: false
+      }),
       success: function(response) {
-        var items = response && response.data && response.data.query && response.data.query.search;
-        if (!items || !items.length) {
-          that.loading = false;
-          that.status = "Ничего не найдено";
-          that.answerTitle = "Нет результата";
-          that.answer = "Попробуй сформулировать вопрос иначе.";
+        that.loading = false;
+        if (!response || response.code < 200 || response.code >= 300) {
+          that.status = "Сервис временно недоступен";
+          that.answerTitle = "Не получилось ответить";
+          that.answer = "Попробуй ещё раз немного позже.";
           return;
         }
-        var title = items[0].title;
-        var summaryUrl = "https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title);
-        fetch.fetch({
-          url: summaryUrl,
-          responseType: "json",
-          header: { "User-Agent": "JAWOR-AI/0.2 (Xiaomi Vela watch)" },
-          success: function(result) {
-            var data = result && result.data;
-            that.loading = false;
-            if (data && data.extract) {
-              that.status = "Готово";
-              that.answerTitle = data.title || title;
-              that.answer = data.extract;
-              that.source = "Источник: ru.wikipedia.org";
-            } else {
-              that.status = "Не удалось получить статью";
-              that.answerTitle = title;
-              that.answer = "Попробуй другой запрос.";
-            }
-          },
-          fail: function() {
-            that.loading = false;
-            that.status = "Ошибка загрузки ответа";
-            that.answer = "Проверь подключение часов к интернету.";
-          }
-        });
+        var data = response.data;
+        var content = data && data.choices && data.choices[0] &&
+          data.choices[0].message && data.choices[0].message.content;
+        if (typeof content === "string" && content.trim()) {
+          that.status = "Готово";
+          that.answerTitle = "Ответ";
+          that.answer = content.trim();
+        } else {
+          that.status = "Пустой ответ от сервиса";
+          that.answerTitle = "Попробуй ещё раз";
+          that.answer = "Повтори вопрос чуть другими словами.";
+        }
       },
-      fail: function() {
+      fail: function(error, code) {
         that.loading = false;
-        that.status = "Не удалось подключиться";
-        that.answerTitle = "Нет соединения";
-        that.answer = "Проверь Wi-Fi или интернет на часах.";
+        that.status = "Нет соединения с ИИ";
+        that.answerTitle = "Не удалось подключиться";
+        that.answer = "Проверь интернет на часах и попробуй снова.";
+        console.info("JAWOR AI request failed: " + code + " " + error);
       }
     });
   },
   toggleSpeech() {
     this.speechEnabled = !this.speechEnabled;
-    this.status = this.speechEnabled ? "Озвучка пока не подключена" : "Текстовый режим";
+    this.status = this.speechEnabled ? "Озвучка будет подключена следующим этапом" : "Текстовый режим";
   },
   openSettings() {
-    this.status = "Настройки будут добавлены отдельно";
+    this.status = "Настройки добавим после проверки ИИ";
   }
 };
 </script>
@@ -159,7 +158,7 @@ export default {
 .settings-button { background-color: #101d31; border-color: #38516e; }
 .corner-symbol { color: #eaf5ff; font-size: 21px; font-weight: 700; }
 .brand { color: #eaf5ff; font-size: 23px; font-weight: 700; margin-bottom: 1px; }
-.subtitle { color: #7e9ab8; font-size: 14px; margin-bottom: 8px; }
+.subtitle { color: #7e9ab8; font-size: 13px; margin-bottom: 8px; }
 .query-box { width: 100%; min-height: 43px; border-radius: 14px; background-color: #101d31; border-width: 1px; border-color: #24527e; padding: 8px 10px; justify-content: center; }
 .query-text { color: #eaf5ff; font-size: 13px; text-align: center; }
 .action-row { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 7px; }
@@ -170,7 +169,7 @@ export default {
 .status { color: #7eb9ec; font-size: 11px; margin-top: 6px; }
 .answer-card { width: 100%; flex: 1; min-height: 75px; background-color: #0c1728; border-radius: 15px; border-width: 1px; border-color: #1b3858; padding: 9px 10px; margin-top: 6px; flex-direction: column; }
 .answer-title { color: #45baff; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-.answer { color: #d5e5f6; font-size: 11px; }
+.answer { color: #d5e5f6; font-size: 12px; }
 .source { color: #5d82a8; font-size: 9px; margin-top: 4px; }
 .keyboard { width: 100%; flex-direction: column; margin-top: 6px; }
 .key-row { width: 100%; flex-direction: row; justify-content: center; margin-bottom: 3px; }
