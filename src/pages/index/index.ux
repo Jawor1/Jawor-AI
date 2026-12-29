@@ -169,41 +169,49 @@ export default {
     if (this.loading) return;
     this.keyboardVisible = false;
     this.loading = true;
-    this.status = "Ищу короткий ответ...";
+    this.status = "Отправляю запрос...";
     this.answer = "Подожди немного";
+    var systemPrompt = "Ты JAWOR AI — русскоязычный помощник для умных часов. Отвечай кратко и прямо, обычно одним-двумя предложениями. Не используй Markdown. Для простых вопросов давай точный ответ сразу. Если не уверен, честно скажи.";
+    var url = "https://api.apisfreellm.com/ask?q=" + encodeURIComponent(q) +
+      "&system=" + encodeURIComponent(systemPrompt) + "&max_tokens=120";
     fetch.fetch({
-      url: "https://api.apisfreellm.com/v1/chat/completions",
-      method: "POST", responseType: "json",
-      header: { "Content-Type": "application/json", "Accept": "application/json" },
-      data: JSON.stringify({
-        model: "free-ai",
-        messages: [
-          { role: "system", content: "Ты JAWOR AI — русскоязычный помощник для умных часов. Отвечай кратко и прямо, обычно одним-двумя предложениями. Не используй Markdown. Для простых вопросов давай точный ответ сразу. Если не уверен, честно скажи." },
-          { role: "user", content: q }
-        ],
-        temperature: 0.25, max_tokens: 120, stream: false
-      }),
+      url: url,
+      method: "GET",
+      responseType: "text",
+      header: { "Accept": "text/plain, application/json" },
       success: function(response) {
         that.loading = false;
-        var data = response && response.data;
-        var content = data && data.choices && data.choices[0] &&
-          data.choices[0].message && data.choices[0].message.content;
-        if (response && response.code >= 200 && response.code < 300 &&
-            typeof content === "string" && content.trim()) {
-          that.lastAnswer = content.trim();
-          that.answer = that.lastAnswer;
+        var raw = response && response.data;
+        var content = "";
+        if (typeof raw === "string") {
+          content = raw.trim();
+          if (content.charAt(0) === "{") {
+            try {
+              var parsed = JSON.parse(content);
+              content = (parsed.answer || parsed.response || parsed.message ||
+                (parsed.choices && parsed.choices[0] && parsed.choices[0].message &&
+                parsed.choices[0].message.content) || "").trim();
+            } catch (e) {}
+          }
+        } else if (raw && typeof raw === "object") {
+          content = (raw.answer || raw.response || raw.message || "").trim();
+        }
+        if (response && response.code >= 200 && response.code < 300 && content) {
+          that.lastAnswer = content;
+          that.answer = content;
           that.status = "Готово";
           if (that.autoSpeak) that.speakAnswer();
         } else {
-          that.status = "Сервис не вернул ответ";
-          that.answer = "Попробуй повторить вопрос позже.";
+          that.status = "Ошибка ответа: HTTP " + (response ? response.code : "?");
+          that.answer = content || "Сервис не вернул ответ. Попробуй ещё раз.";
+          console.info("JAWOR AI unexpected response: " + JSON.stringify(response));
         }
       },
       fail: function(error, code) {
         that.loading = false;
-        that.status = "Нет соединения с ИИ (" + code + ")";
-        that.answer = "Проверь интернет на часах и попробуй снова.";
-        console.info("JAWOR AI request failed: " + code + " " + error);
+        that.status = "Ошибка запроса: " + code;
+        that.answer = "Не удалось связаться с ИИ. Проверь интернет на часах и повтори попытку.";
+        console.info("JAWOR AI GET request failed: " + code + " " + error);
       }
     });
   },
