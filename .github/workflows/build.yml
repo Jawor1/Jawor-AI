@@ -18,7 +18,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build Vela package
-        run: npx aiot build
+        run: npx aiot build --complete-feature
       - name: Verify RPK
         shell: bash
         run: |
