@@ -1,158 +1,160 @@
 <template>
   <div class="page">
-    <div class="topbar">
-      <div class="corner-button sound-button" @click="toggleSpeech">
-        <text class="corner-symbol">{{ speechEnabled ? "♫" : "♪" }}</text>
+    <div class="main-screen" show="{{!keyboardVisible}}">
+      <div class="topbar">
+        <div class="round-small" @click="toggleAutoSpeak"><text class="small-icon">{{autoSpeak ? "♫" : "♪"}}</text></div>
+        <text class="brand">JAWOR AI</text>
+        <div class="round-small settings" @click="openSettings"><text class="small-icon">⚙</text></div>
       </div>
-      <div class="corner-button settings-button" @click="openSettings">
-        <text class="corner-symbol">⚙</text>
+      <text class="hint">{{status}}</text>
+      <div class="mic-wrap">
+        <div class="mic-button" @click="toggleRecording"><text class="mic-icon">{{isRecording ? "■" : "●"}}</text></div>
+      </div>
+      <text class="mic-caption">{{isRecording ? "НАЖМИ, ЧТОБЫ ЗАВЕРШИТЬ" : "НАЖМИ И ГОВОРИ"}}</text>
+      <div class="question-card" @click="openKeyboard">
+        <text class="question-label">ВОПРОС</text>
+        <text class="question-text">{{question || "Нажми здесь, чтобы написать"}}</text>
+      </div>
+      <div class="ask-button" @click="askQuestion"><text class="ask-label">{{loading ? "ДУМАЮ..." : "СПРОСИТЬ"}}</text></div>
+      <div class="answer-card">
+        <div class="answer-head">
+          <text class="answer-title">ОТВЕТ</text>
+          <div class="speak-button" @click="speakAnswer"><text class="speak-label">▶ ОЗВУЧИТЬ</text></div>
+        </div>
+        <text class="answer-text">{{answer}}</text>
+      </div>
+      <div class="settings-panel" show="{{settingsVisible}}">
+        <text class="settings-title">НАСТРОЙКИ</text>
+        <text class="settings-line" @click="toggleAutoSpeak">Автоозвучка: {{autoSpeak ? "ВКЛ" : "ВЫКЛ"}}</text>
+        <text class="settings-line" @click="closeSettings">ГОТОВО</text>
       </div>
     </div>
-    <text class="brand">JAWOR AI</text>
-    <text class="subtitle">Короткие ответы на вопросы</text>
-    <div class="query-box" @click="showKeyboard">
-      <text class="query-text">{{ question || "Нажми сюда и введи вопрос" }}</text>
-    </div>
-    <div class="action-row">
-      <div class="mic-button" @click="startVoice">
-        <text class="mic-label">{{ isRecording ? "●" : "🎙" }}</text>
-      </div>
-      <div class="search-button" @click="askQuestion">
-        <text class="search-label">{{ loading ? "..." : "СПРОСИТЬ" }}</text>
-      </div>
-      <div class="action-button" @click="clearQuestion"><text class="action-label">⌫</text></div>
-    </div>
-    <text class="status">{{ status }}</text>
-    <div class="answer-card">
-      <text class="answer-title">{{ answerTitle }}</text>
-      <text class="answer">{{ answer }}</text>
-      <text class="source">{{ source }}</text>
-    </div>
-    <div class="keyboard" show="{{ keyboardVisible }}">
+    <div class="keyboard-screen" show="{{keyboardVisible}}">
+      <text class="keyboard-title">НАПИШИ ВОПРОС</text>
+      <div class="typed-box"><text class="typed-text">{{question || "Начни вводить..."}}</text></div>
       <div class="key-row">
-        <text class="key" for="{{item in keys1}}" @click="addChar(item)">{{item}}</text>
+        <text class="key" @click="addChar('й')">й</text><text class="key" @click="addChar('ц')">ц</text><text class="key" @click="addChar('у')">у</text><text class="key" @click="addChar('к')">к</text><text class="key" @click="addChar('е')">е</text><text class="key" @click="addChar('н')">н</text><text class="key" @click="addChar('г')">г</text><text class="key" @click="addChar('ш')">ш</text><text class="key" @click="addChar('щ')">щ</text><text class="key" @click="addChar('з')">з</text><text class="key" @click="addChar('х')">х</text><text class="key" @click="addChar('ъ')">ъ</text>
       </div>
       <div class="key-row">
-        <text class="key" for="{{item in keys2}}" @click="addChar(item)">{{item}}</text>
+        <text class="key" @click="addChar('ф')">ф</text><text class="key" @click="addChar('ы')">ы</text><text class="key" @click="addChar('в')">в</text><text class="key" @click="addChar('а')">а</text><text class="key" @click="addChar('п')">п</text><text class="key" @click="addChar('р')">р</text><text class="key" @click="addChar('о')">о</text><text class="key" @click="addChar('л')">л</text><text class="key" @click="addChar('д')">д</text><text class="key" @click="addChar('ж')">ж</text><text class="key" @click="addChar('э')">э</text>
       </div>
       <div class="key-row">
-        <text class="key" for="{{item in keys3}}" @click="addChar(item)">{{item}}</text>
+        <text class="key" @click="addChar('я')">я</text><text class="key" @click="addChar('ч')">ч</text><text class="key" @click="addChar('с')">с</text><text class="key" @click="addChar('м')">м</text><text class="key" @click="addChar('и')">и</text><text class="key" @click="addChar('т')">т</text><text class="key" @click="addChar('ь')">ь</text><text class="key" @click="addChar('б')">б</text><text class="key" @click="addChar('ю')">ю</text><text class="key" @click="addChar('ё')">ё</text>
       </div>
-      <div class="key-row bottom-row">
-        <text class="key special-key" @click="addChar(' ')">ПРОБЕЛ</text>
-        <text class="key special-key" @click="deleteChar">←</text>
-        <text class="key special-key done-key" @click="hideKeyboard">ГОТОВО</text>
+      <div class="key-row utility-row">
+        <text class="utility-key" @click="addChar(' ')">ПРОБЕЛ</text>
+        <text class="utility-key" @click="deleteChar">⌫</text>
+        <text class="utility-key" @click="clearQuestion">ОЧИСТИТЬ</text>
+      </div>
+      <div class="keyboard-actions">
+        <text class="cancel-button" @click="closeKeyboard">НАЗАД</text>
+        <text class="send-button" @click="askFromKeyboard">СПРОСИТЬ</text>
       </div>
     </div>
-    <text class="footnote">Голосовой ввод • до 6 секунд</text>
   </div>
 </template>
 <script>
 import fetch from '@system.fetch'
 import record from '@system.record'
 import uploadtask from '@system.uploadtask'
+import audio from '@system.audio'
 export default {
   private: {
-    question: "",
-    status: "Введи вопрос или нажми микрофон",
-    answerTitle: "Ответ ИИ",
-    answer: "Здесь появится короткий и понятный ответ.",
-    source: "",
-    loading: false,
-    keyboardVisible: false,
-    speechEnabled: false,
-    isRecording: false,
-    keys1: ["й","ц","у","к","е","н","г","ш","щ","з","х"],
-    keys2: ["ф","ы","в","а","п","р","о","л","д","ж","э"],
-    keys3: ["я","ч","с","м","и","т","ь","б","ю","ё"]
+    question: "", status: "Готов ответить",
+    answer: "Нажми на микрофон и задай вопрос голосом.",
+    loading: false, isRecording: false, keyboardVisible: false,
+    settingsVisible: false, autoSpeak: false, lastAnswer: ""
   },
-  showKeyboard() {
-    this.keyboardVisible = true;
+  toggleAutoSpeak() {
+    this.autoSpeak = !this.autoSpeak;
+    this.status = this.autoSpeak ? "Автоозвучка включена" : "Автоозвучка выключена";
   },
-  hideKeyboard() {
-    this.keyboardVisible = false;
-  },
-  addChar(value) {
-    if (this.question.length < 120) this.question = this.question + value;
-  },
-  deleteChar() {
-    this.question = this.question.slice(0, -1);
-  },
-  clearQuestion() {
-    this.question = "";
-    this.status = "Введи вопрос или нажми микрофон";
-    this.answerTitle = "Ответ ИИ";
-    this.answer = "Здесь появится короткий и понятный ответ.";
-    this.source = "";
-    this.keyboardVisible = true;
-  },
-  startVoice() {
-    var that = this;
+  openSettings() { this.settingsVisible = !this.settingsVisible; },
+  closeSettings() { this.settingsVisible = false; },
+  openKeyboard() {
     if (this.isRecording || this.loading) return;
+    this.keyboardVisible = true;
+    this.settingsVisible = false;
+  },
+  closeKeyboard() { this.keyboardVisible = false; },
+  addChar(value) {
+    if (this.question.length < 140) this.question = this.question + value;
+  },
+  deleteChar() { this.question = this.question.slice(0, -1); },
+  clearQuestion() { this.question = ""; },
+  askFromKeyboard() {
     this.keyboardVisible = false;
+    this.askQuestion();
+  },
+  toggleRecording() {
+    if (this.loading) return;
+    if (this.isRecording) {
+      this.status = "Сохраняю запись...";
+      try { record.stop(); } catch (e) {
+        this.isRecording = false;
+        this.status = "Не удалось завершить запись";
+      }
+    } else {
+      this.startRecording();
+    }
+  },
+  startRecording() {
+    var that = this;
+    this.keyboardVisible = false;
+    this.settingsVisible = false;
     this.isRecording = true;
-    this.status = "Слушаю... говори сейчас";
-    this.answerTitle = "Голосовой ввод";
-    this.answer = "Запись длится до 6 секунд.";
-    this.source = "";
+    this.status = "Слушаю. Скажи вопрос и нажми стоп.";
     record.start({
-      duration: 6000,
-      sampleRate: 16000,
-      numberOfChannels: 1,
-      encodeBitRate: 256000,
-      format: "wav",
+      duration: 0, sampleRate: 16000, numberOfChannels: 1,
+      encodeBitRate: 256000, format: "wav",
       success: function(result) {
         that.isRecording = false;
         if (!result || !result.uri) {
-          that.status = "Не удалось получить аудиозапись";
-          that.answer = "Попробуй нажать микрофон ещё раз.";
+          that.status = "Запись не сохранилась";
+          that.answer = "Попробуй ещё раз. Проверь разрешение микрофона.";
           return;
         }
-        that.status = "Распознаю речь...";
-        that.answer = "Отправляю запись на распознавание";
-        uploadtask.uploadFile({
-          url: "https://notetakers.vipresearch.ca/stt/v1/transcribe",
-          filePath: result.uri,
-          name: "file",
-          formData: { engine: "whisper", language: "ru" },
-          timeout: 45000,
-          success: function(uploadResult) {
-            var payload = uploadResult && uploadResult.data;
-            var parsed = payload;
-            if (typeof payload === "string") {
-              try { parsed = JSON.parse(payload); } catch (e) { parsed = { text: payload }; }
-            }
-            var transcript = parsed && (parsed.text || parsed.transcript ||
-              (parsed.data && (parsed.data.text || parsed.data.transcript)) ||
-              (parsed.result && (parsed.result.text || parsed.result.transcript)));
-            if (uploadResult && uploadResult.statusCode >= 200 &&
-                uploadResult.statusCode < 300 && transcript && String(transcript).trim()) {
-              that.question = String(transcript).trim();
-              that.status = "Речь распознана — отправляю вопрос";
-              that.answerTitle = "Ваш вопрос";
-              that.answer = that.question;
-              that.source = "";
-              that.askQuestion();
-            } else {
-              that.status = "Не удалось распознать речь";
-              that.answerTitle = "Попробуй ещё раз";
-              that.answer = "Скажи фразу чётче и ближе к микрофону.";
-            }
-          },
-          fail: function(error, code) {
-            that.status = "Сервис распознавания недоступен";
-            that.answerTitle = "Ошибка голосового ввода";
-            that.answer = "Попробуй позже или введи вопрос текстом.";
-            console.info("JAWOR STT upload failed: " + code + " " + error);
-          }
-        });
+        that.uploadRecording(result.uri);
       },
       fail: function(error, code) {
         that.isRecording = false;
-        that.status = "Нет доступа к микрофону";
-        that.answerTitle = "Запись не началась";
-        that.answer = "Проверь разрешения приложения и попробуй снова.";
-        console.info("JAWOR recording failed: " + code + " " + error);
+        that.status = "Микрофон недоступен (" + code + ")";
+        that.answer = "Проверь разрешение на запись звука для JAWOR AI.";
+        console.info("JAWOR record failed: " + code + " " + error);
+      }
+    });
+  },
+  uploadRecording(uri) {
+    var that = this;
+    this.status = "Распознаю речь...";
+    uploadtask.uploadFile({
+      url: "https://notetakers.vipresearch.ca/stt/v1/transcribe",
+      filePath: uri, name: "file",
+      formData: { engine: "whisper", language: "ru" },
+      timeout: 60000,
+      success: function(result) {
+        var payload = result && result.data;
+        var parsed = payload;
+        if (typeof payload === "string") {
+          try { parsed = JSON.parse(payload); } catch (e) { parsed = {}; }
+        }
+        var transcript = parsed && (parsed.text || parsed.transcript ||
+          (parsed.data && parsed.data.text) || (parsed.result && parsed.result.text));
+        if (result && result.statusCode >= 200 && result.statusCode < 300 &&
+            parsed && parsed.success !== false && transcript && String(transcript).trim()) {
+          that.question = String(transcript).trim();
+          that.status = "Речь распознана";
+          that.askQuestion();
+        } else {
+          that.status = "Не удалось распознать речь";
+          that.answer = "Сервис не вернул текст. Попробуй говорить чётче или введи вопрос вручную.";
+          console.info("JAWOR STT response: " + JSON.stringify(result));
+        }
+      },
+      fail: function(error, code) {
+        that.status = "Ошибка отправки записи (" + code + ")";
+        that.answer = "Проверь интернет на часах и попробуй ещё раз.";
+        console.info("JAWOR STT upload failed: " + code + " " + error);
       }
     });
   },
@@ -160,102 +162,107 @@ export default {
     var that = this;
     var q = (this.question || "").trim();
     if (!q) {
-      this.status = "Сначала введи вопрос";
+      this.status = "Сначала задай вопрос";
       this.keyboardVisible = true;
       return;
     }
     if (this.loading) return;
     this.keyboardVisible = false;
     this.loading = true;
-    this.status = "Думаю...";
-    this.answerTitle = "JAWOR AI";
-    this.answer = "Готовлю короткий ответ";
-    this.source = "";
+    this.status = "Ищу короткий ответ...";
+    this.answer = "Подожди немного";
     fetch.fetch({
       url: "https://api.apisfreellm.com/v1/chat/completions",
-      method: "POST",
-      responseType: "json",
+      method: "POST", responseType: "json",
       header: { "Content-Type": "application/json", "Accept": "application/json" },
       data: JSON.stringify({
         model: "free-ai",
         messages: [
-          {
-            role: "system",
-            content: "Ты JAWOR AI — лаконичный русскоязычный помощник для умных часов. Отвечай прямо на вопрос, обычно одним-двумя короткими предложениями. Давай конкретные факты и простые объяснения. Не начинай с приветствий и вводных фраз. Не используй Markdown, списки и длинные рассуждения, если пользователь явно их не просит. Для вычислений сразу давай результат. Если не уверен или не знаешь ответ, честно скажи об этом и не выдумывай."
-          },
+          { role: "system", content: "Ты JAWOR AI — русскоязычный помощник для умных часов. Отвечай кратко и прямо, обычно одним-двумя предложениями. Не используй Markdown. Для простых вопросов давай точный ответ сразу. Если не уверен, честно скажи." },
           { role: "user", content: q }
         ],
-        temperature: 0.3,
-        max_tokens: 160,
-        stream: false
+        temperature: 0.25, max_tokens: 120, stream: false
       }),
       success: function(response) {
         that.loading = false;
-        if (!response || response.code < 200 || response.code >= 300) {
-          that.status = "Сервис временно недоступен";
-          that.answerTitle = "Не получилось ответить";
-          that.answer = "Попробуй ещё раз немного позже.";
-          return;
-        }
-        var data = response.data;
+        var data = response && response.data;
         var content = data && data.choices && data.choices[0] &&
           data.choices[0].message && data.choices[0].message.content;
-        if (typeof content === "string" && content.trim()) {
+        if (response && response.code >= 200 && response.code < 300 &&
+            typeof content === "string" && content.trim()) {
+          that.lastAnswer = content.trim();
+          that.answer = that.lastAnswer;
           that.status = "Готово";
-          that.answerTitle = "Ответ";
-          that.answer = content.trim();
+          if (that.autoSpeak) that.speakAnswer();
         } else {
-          that.status = "Пустой ответ от сервиса";
-          that.answerTitle = "Попробуй ещё раз";
-          that.answer = "Повтори вопрос чуть другими словами.";
+          that.status = "Сервис не вернул ответ";
+          that.answer = "Попробуй повторить вопрос позже.";
         }
       },
       fail: function(error, code) {
         that.loading = false;
-        that.status = "Нет соединения с ИИ";
-        that.answerTitle = "Не удалось подключиться";
+        that.status = "Нет соединения с ИИ (" + code + ")";
         that.answer = "Проверь интернет на часах и попробуй снова.";
         console.info("JAWOR AI request failed: " + code + " " + error);
       }
     });
   },
-  toggleSpeech() {
-    this.speechEnabled = !this.speechEnabled;
-    this.status = this.speechEnabled ? "Озвучка будет подключена следующим этапом" : "Текстовый режим";
-  },
-  openSettings() {
-    this.status = "Настройки добавим после проверки голосового ввода";
+  speakAnswer() {
+    var spoken = (this.lastAnswer || this.answer || "").trim();
+    if (!spoken || spoken === "Нажми на микрофон и задай вопрос голосом.") {
+      this.status = "Сначала получи ответ";
+      return;
+    }
+    try {
+      audio.stop();
+      audio.src = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ru&q=" + encodeURIComponent(spoken);
+      audio.volume = 1;
+      audio.autoplay = false;
+      audio.play();
+      this.status = "Озвучиваю ответ...";
+    } catch (e) {
+      this.status = "Не удалось запустить озвучку";
+      console.info("JAWOR TTS failed: " + e);
+    }
   }
 };
 </script>
 <style>
-.page { width: 100%; height: 100%; border-radius: 240px; background-color: #050914; flex-direction: column; align-items: center; justify-content: flex-start; padding: 22px 26px; }
-.topbar { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-.corner-button { width: 38px; height: 38px; border-radius: 19px; align-items: center; justify-content: center; border-width: 2px; }
-.sound-button { background-color: #102b4b; border-color: #159cff; }
-.settings-button { background-color: #101d31; border-color: #38516e; }
-.corner-symbol { color: #eaf5ff; font-size: 21px; font-weight: 700; }
-.brand { color: #eaf5ff; font-size: 23px; font-weight: 700; margin-bottom: 1px; }
-.subtitle { color: #7e9ab8; font-size: 13px; margin-bottom: 8px; }
-.query-box { width: 100%; min-height: 43px; border-radius: 14px; background-color: #101d31; border-width: 1px; border-color: #24527e; padding: 8px 10px; justify-content: center; }
-.query-text { color: #eaf5ff; font-size: 13px; text-align: center; }
-.action-row { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 7px; }
-.mic-button { width: 38px; height: 38px; border-radius: 19px; background-color: #087dff; border-width: 2px; border-color: #159cff; align-items: center; justify-content: center; }
-.mic-label { color: #ffffff; font-size: 18px; font-weight: 700; }
-.action-button { width: 30px; height: 32px; border-radius: 10px; background-color: #1a2c43; align-items: center; justify-content: center; }
-.action-label { color: #eaf5ff; font-size: 17px; }
-.search-button { flex: 1; height: 34px; margin-left: 7px; margin-right: 7px; border-radius: 12px; background-color: #087dff; align-items: center; justify-content: center; }
-.search-label { color: #ffffff; font-size: 13px; font-weight: 700; }
-.status { color: #7eb9ec; font-size: 11px; margin-top: 6px; }
-.answer-card { width: 100%; flex: 1; min-height: 75px; background-color: #0c1728; border-radius: 15px; border-width: 1px; border-color: #1b3858; padding: 9px 10px; margin-top: 6px; flex-direction: column; }
-.answer-title { color: #45baff; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-.answer { color: #d5e5f6; font-size: 12px; }
-.source { color: #5d82a8; font-size: 9px; margin-top: 4px; }
-.keyboard { width: 100%; flex-direction: column; margin-top: 6px; }
-.key-row { width: 100%; flex-direction: row; justify-content: center; margin-bottom: 3px; }
-.key { flex: 1; height: 27px; border-radius: 6px; background-color: #172a43; color: #ffffff; font-size: 12px; font-weight: 600; text-align: center; margin-left: 1px; margin-right: 1px; }
-.bottom-row { justify-content: space-between; }
-.special-key { font-size: 9px; background-color: #244364; }
-.done-key { background-color: #087dff; }
-.footnote { color: #526b89; font-size: 8px; margin-top: 4px; }
+.page { width: 100%; height: 100%; background-color: #050b18; flex-direction: column; align-items: center; justify-content: center; }
+.main-screen { width: 100%; height: 100%; padding: 22px 34px 18px 34px; flex-direction: column; align-items: center; }
+.topbar { width: 100%; height: 42px; flex-direction: row; align-items: center; justify-content: space-between; }
+.round-small { width: 38px; height: 38px; border-radius: 19px; background-color: #102b4b; border-width: 2px; border-color: #159cff; align-items: center; justify-content: center; }
+.settings { background-color: #132033; border-color: #36506e; }
+.small-icon { color: #eaf5ff; font-size: 19px; font-weight: 700; }
+.brand { color: #f3f8ff; font-size: 22px; font-weight: 700; }
+.hint { color: #75b9ed; font-size: 12px; margin-top: 8px; text-align: center; }
+.mic-wrap { width: 132px; height: 132px; border-radius: 66px; background-color: #0b2543; align-items: center; justify-content: center; margin-top: 7px; }
+.mic-button { width: 108px; height: 108px; border-radius: 54px; background-color: #087dff; border-width: 4px; border-color: #42b6ff; align-items: center; justify-content: center; }
+.mic-icon { color: #ffffff; font-size: 42px; font-weight: 700; }
+.mic-caption { color: #d7eaff; font-size: 11px; font-weight: 700; margin-top: 6px; }
+.question-card { width: 100%; min-height: 55px; border-radius: 14px; background-color: #101f34; border-width: 1px; border-color: #244b70; padding: 7px 12px; margin-top: 12px; flex-direction: column; justify-content: center; }
+.question-label { color: #49b7ff; font-size: 9px; font-weight: 700; }
+.question-text { color: #f0f6ff; font-size: 13px; margin-top: 3px; }
+.ask-button { width: 100%; height: 37px; border-radius: 13px; background-color: #087dff; align-items: center; justify-content: center; margin-top: 7px; }
+.ask-label { color: #ffffff; font-size: 14px; font-weight: 700; }
+.answer-card { width: 100%; flex: 1; min-height: 70px; border-radius: 15px; background-color: #0c1728; border-width: 1px; border-color: #1d3858; padding: 8px 11px; margin-top: 8px; flex-direction: column; }
+.answer-head { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+.answer-title { color: #45baff; font-size: 11px; font-weight: 700; }
+.speak-button { height: 27px; padding: 4px 9px; border-radius: 10px; background-color: #173c60; border-width: 1px; border-color: #2874aa; justify-content: center; }
+.speak-label { color: #dff3ff; font-size: 10px; font-weight: 700; }
+.answer-text { color: #e2edf9; font-size: 13px; margin-top: 7px; }
+.settings-panel { position: absolute; left: 44px; right: 44px; top: 105px; border-radius: 16px; background-color: #14263e; border-width: 2px; border-color: #2b80c0; padding: 14px; flex-direction: column; }
+.settings-title { color: #55bfff; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+.settings-line { color: #eff7ff; font-size: 13px; padding: 8px 0px; }
+.keyboard-screen { width: 100%; height: 100%; padding: 24px 24px; flex-direction: column; justify-content: center; align-items: center; }
+.keyboard-title { color: #58bdff; font-size: 16px; font-weight: 700; margin-bottom: 9px; }
+.typed-box { width: 100%; min-height: 55px; border-radius: 13px; background-color: #102039; border-width: 1px; border-color: #2c5b84; padding: 9px 12px; justify-content: center; margin-bottom: 11px; }
+.typed-text { color: #f4f8ff; font-size: 14px; }
+.key-row { width: 100%; flex-direction: row; justify-content: center; margin-bottom: 7px; }
+.key { width: 31px; height: 39px; border-radius: 8px; background-color: #19304b; border-width: 1px; border-color: #294d70; color: #ffffff; font-size: 16px; font-weight: 600; text-align: center; margin-left: 1px; margin-right: 1px; }
+.utility-row { margin-top: 3px; }
+.utility-key { flex: 1; height: 36px; border-radius: 9px; background-color: #23486d; color: #f3f8ff; font-size: 11px; font-weight: 700; text-align: center; margin-left: 3px; margin-right: 3px; }
+.keyboard-actions { width: 100%; flex-direction: row; justify-content: space-between; margin-top: 12px; }
+.cancel-button { width: 42%; height: 40px; border-radius: 12px; background-color: #24364c; color: #e6f0fc; font-size: 13px; font-weight: 700; text-align: center; }
+.send-button { width: 54%; height: 40px; border-radius: 12px; background-color: #087dff; color: #ffffff; font-size: 13px; font-weight: 700; text-align: center; }
 </style>
