@@ -1,0 +1,10 @@
+<script>
+export default {
+  onCreate() {
+    console.info("JAWOR AI started");
+  },
+  onDestroy() {
+    console.info("JAWOR AI stopped");
+  }
+};
+</script>
