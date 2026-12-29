@@ -57,6 +57,7 @@
 import fetch from '@system.fetch'
 import record from '@system.record'
 import uploadtask from '@system.uploadtask'
+import file from '@system.file'
 import audio from '@system.audio'
 export default {
   private: {
@@ -118,44 +119,73 @@ export default {
       },
       fail: function(error, code) {
         that.isRecording = false;
-        that.status = "Микрофон недоступен (" + code + ")";
-        that.answer = "Проверь разрешение на запись звука для JAWOR AI.";
+        that.status = "Ошибка записи: " + code;
+        that.answer = ("Детали: " + String(error || "Неизвестная ошибка") + ". Проверь разрешение микрофона.").slice(0, 210);
         console.info("JAWOR record failed: " + code + " " + error);
       }
     });
   },
   uploadRecording(uri) {
     var that = this;
-    this.status = "Распознаю речь...";
-    uploadtask.uploadFile({
-      url: "https://notetakers.vipresearch.ca/stt/v1/transcribe",
-      filePath: uri, name: "file",
-      formData: { engine: "whisper", language: "ru" },
-      timeout: 60000,
-      success: function(result) {
-        var payload = result && result.data;
-        var parsed = payload;
-        if (typeof payload === "string") {
-          try { parsed = JSON.parse(payload); } catch (e) { parsed = {}; }
-        }
-        var transcript = parsed && (parsed.text || parsed.transcript ||
-          (parsed.data && parsed.data.text) || (parsed.result && parsed.result.text));
-        if (result && result.statusCode >= 200 && result.statusCode < 300 &&
-            parsed && parsed.success !== false && transcript && String(transcript).trim()) {
-          that.question = String(transcript).trim();
-          that.status = "Речь распознана";
-          that.askQuestion();
-        } else {
-          that.status = "Не удалось распознать речь";
-          that.answer = "Сервис не вернул текст. Попробуй говорить чётче или введи вопрос вручную.";
-          console.info("JAWOR STT response: " + JSON.stringify(result));
+    this.status = "Подготавливаю аудиофайл...";
+    if (!uri || typeof uri !== "string") {
+      this.status = "Нет файла записи";
+      this.answer = "Часы не вернули путь к аудиофайлу.";
+      return;
+    }
+    var copiedUri = "internal://files/jawor_ai_voice_" + Date.now() + ".wav";
+    file.copy({
+      srcUri: uri,
+      dstUri: copiedUri,
+      success: function(savedUri) {
+        var localUri = savedUri || copiedUri;
+        that.status = "Отправляю запись на распознавание...";
+        try {
+          uploadtask.uploadFile({
+            url: "https://notetakers.vipresearch.ca/stt/v1/transcribe",
+            filePath: localUri, name: "file",
+            formData: { engine: "whisper", language: "ru" },
+            timeout: 60000,
+            success: function(result) {
+              var payload = result && result.data;
+              var parsed = payload;
+              if (typeof payload === "string") {
+                try { parsed = JSON.parse(payload); } catch (e) { parsed = {}; }
+              }
+              var transcript = parsed && (parsed.text || parsed.transcript ||
+                (parsed.data && parsed.data.text) || (parsed.result && parsed.result.text));
+              if (result && result.statusCode >= 200 && result.statusCode < 300 &&
+                  parsed && parsed.success !== false && transcript && String(transcript).trim()) {
+                that.question = String(transcript).trim();
+                that.status = "Речь распознана";
+                that.askQuestion();
+              } else {
+                that.status = "Ошибка распознавания: HTTP " + (result ? result.statusCode : "?");
+                that.answer = String((parsed && (parsed.message || parsed.error)) ||
+                  (payload || "Сервис не вернул текст.")).slice(0, 210);
+                console.info("JAWOR STT response: " + JSON.stringify(result));
+              }
+            },
+            fail: function(error, code) {
+              that.status = "Сбой аудиозагрузки: " + code;
+              that.answer = ("Код: " + code + ". " + String(error || "Без описания") +
+                ". Путь: " + String(localUri)).slice(0, 210);
+              console.info("JAWOR STT upload failed: " + code + " " + error + " URI=" + localUri);
+            },
+            complete: function() {
+              file.delete({ uri: localUri, success: function() {}, fail: function() {} });
+            }
+          });
+        } catch (e) {
+          that.status = "Не удалось начать загрузку";
+          that.answer = String(e).slice(0, 210);
+          file.delete({ uri: localUri, success: function() {}, fail: function() {} });
         }
       },
       fail: function(error, code) {
-        that.status = "Сбой аудиозагрузки: " + code;
-        that.answer = ("Код: " + code + ". " + String(error || "Без описания") +
-          ". Файл: " + String(uri || "нет пути").slice(0, 75)).slice(0, 210);
-        console.info("JAWOR STT upload failed: " + code + " " + error + " URI=" + uri);
+        that.status = "Не удалось подготовить запись: " + code;
+        that.answer = ("Файл: " + String(uri) + ". " + String(error || "Ошибка копирования")).slice(0, 210);
+        console.info("JAWOR file copy failed: " + code + " " + error + " URI=" + uri);
       }
     });
   },
