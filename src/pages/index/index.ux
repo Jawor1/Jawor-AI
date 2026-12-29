@@ -203,7 +203,7 @@ export default {
     this.status = "Подключаюсь к ИИ...";
     this.answer = "Подожди немного";
     fetch.fetch({
-      url: "https://api.kilo.ai/api/gateway/chat/completions",
+      url: "https://ai-gateway.kilo.ai/api/v1/chat/completions",
       method: "POST",
       responseType: "text",
       header: {
