@@ -152,9 +152,10 @@ export default {
         }
       },
       fail: function(error, code) {
-        that.status = "Ошибка отправки записи (" + code + ")";
-        that.answer = "Проверь интернет на часах и попробуй ещё раз.";
-        console.info("JAWOR STT upload failed: " + code + " " + error);
+        that.status = "Сбой аудиозагрузки: " + code;
+        that.answer = ("Код: " + code + ". " + String(error || "Без описания") +
+          ". Файл: " + String(uri || "нет пути").slice(0, 75)).slice(0, 210);
+        console.info("JAWOR STT upload failed: " + code + " " + error + " URI=" + uri);
       }
     });
   },
@@ -172,7 +173,7 @@ export default {
     this.status = "Подключаюсь к ИИ...";
     this.answer = "Подожди немного";
     fetch.fetch({
-      url: "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+      url: "https://api.kilo.ai/api/gateway/chat/completions",
       method: "POST",
       responseType: "text",
       header: {
@@ -217,7 +218,8 @@ export default {
           var detail = parsed && parsed.error &&
             (parsed.error.message || parsed.error.type);
           that.status = "Ответ сервера: HTTP " + (response ? response.code : "?");
-          that.answer = detail || "Сервис не вернул ответ. Попробуй ещё раз.";
+          var rawDetail = detail || (typeof payload === "string" ? payload : JSON.stringify(payload || response));
+          that.answer = String(rawDetail || "Сервис не вернул ответ.").slice(0, 220);
           console.info("JAWOR Kilo response: " + JSON.stringify(response));
         }
       },
@@ -251,28 +253,28 @@ export default {
 </script>
 <style>
 .page { width: 100%; height: 100%; background-color: #050b18; flex-direction: column; align-items: center; justify-content: center; }
-.main-screen { width: 100%; height: 100%; padding: 22px 34px 18px 34px; flex-direction: column; align-items: center; }
+.main-screen { width: 100%; height: 100%; padding: 10px 28px 10px 28px; flex-direction: column; align-items: center; }
 .topbar { width: 100%; height: 42px; flex-direction: row; align-items: center; justify-content: space-between; }
 .round-small { width: 38px; height: 38px; border-radius: 19px; background-color: #102b4b; border-width: 2px; border-color: #159cff; align-items: center; justify-content: center; }
 .settings { background-color: #132033; border-color: #36506e; }
 .small-icon { color: #eaf5ff; font-size: 19px; font-weight: 700; }
 .brand { color: #f3f8ff; font-size: 22px; font-weight: 700; }
-.hint { color: #75b9ed; font-size: 12px; margin-top: 8px; text-align: center; }
-.mic-wrap { width: 132px; height: 132px; border-radius: 66px; background-color: #0b2543; align-items: center; justify-content: center; margin-top: 7px; }
-.mic-button { width: 108px; height: 108px; border-radius: 54px; background-color: #087dff; border-width: 4px; border-color: #42b6ff; align-items: center; justify-content: center; }
+.hint { color: #75b9ed; font-size: 11px; margin-top: 3px; text-align: center; }
+.mic-wrap { width: 104px; height: 104px; border-radius: 52px; background-color: #0b2543; align-items: center; justify-content: center; margin-top: 3px; }
+.mic-button { width: 86px; height: 86px; border-radius: 43px; background-color: #087dff; border-width: 4px; border-color: #42b6ff; align-items: center; justify-content: center; }
 .mic-icon { color: #ffffff; font-size: 42px; font-weight: 700; }
-.mic-caption { color: #d7eaff; font-size: 11px; font-weight: 700; margin-top: 6px; }
-.question-card { width: 100%; min-height: 55px; border-radius: 14px; background-color: #101f34; border-width: 1px; border-color: #244b70; padding: 7px 12px; margin-top: 12px; flex-direction: column; justify-content: center; }
+.mic-caption { color: #d7eaff; font-size: 10px; font-weight: 700; margin-top: 4px; }
+.question-card { width: 100%; min-height: 48px; border-radius: 14px; background-color: #101f34; border-width: 1px; border-color: #244b70; padding: 6px 12px; margin-top: 7px; flex-direction: column; justify-content: center; }
 .question-label { color: #49b7ff; font-size: 9px; font-weight: 700; }
 .question-text { color: #f0f6ff; font-size: 13px; margin-top: 3px; }
-.ask-button { width: 100%; height: 37px; border-radius: 13px; background-color: #087dff; align-items: center; justify-content: center; margin-top: 7px; }
+.ask-button { width: 100%; height: 34px; border-radius: 13px; background-color: #087dff; align-items: center; justify-content: center; margin-top: 6px; }
 .ask-label { color: #ffffff; font-size: 14px; font-weight: 700; }
-.answer-card { width: 100%; flex: 1; min-height: 70px; border-radius: 15px; background-color: #0c1728; border-width: 1px; border-color: #1d3858; padding: 8px 11px; margin-top: 8px; flex-direction: column; }
+.answer-card { width: 100%; flex: 1; min-height: 110px; border-radius: 15px; background-color: #0c1728; border-width: 1px; border-color: #1d3858; padding: 8px 11px; margin-top: 8px; flex-direction: column; }
 .answer-head { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
 .answer-title { color: #45baff; font-size: 11px; font-weight: 700; }
 .speak-button { height: 27px; padding: 4px 9px; border-radius: 10px; background-color: #173c60; border-width: 1px; border-color: #2874aa; justify-content: center; }
 .speak-label { color: #dff3ff; font-size: 10px; font-weight: 700; }
-.answer-text { color: #e2edf9; font-size: 13px; margin-top: 7px; }
+.answer-text { color: #e2edf9; font-size: 11px; margin-top: 5px; }
 .settings-panel { position: absolute; left: 44px; right: 44px; top: 105px; border-radius: 16px; background-color: #14263e; border-width: 2px; border-color: #2b80c0; padding: 14px; flex-direction: column; }
 .settings-title { color: #55bfff; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
 .settings-line { color: #eff7ff; font-size: 13px; padding: 8px 0px; }
