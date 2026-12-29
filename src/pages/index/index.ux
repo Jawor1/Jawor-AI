@@ -171,9 +171,7 @@ export default {
     this.loading = true;
     this.status = "Отправляю запрос...";
     this.answer = "Подожди немного";
-    var systemPrompt = "Ты JAWOR AI — русскоязычный помощник для умных часов. Отвечай кратко и прямо, обычно одним-двумя предложениями. Не используй Markdown. Для простых вопросов давай точный ответ сразу. Если не уверен, честно скажи.";
-    var url = "https://api.apisfreellm.com/ask?q=" + encodeURIComponent(q) +
-      "&system=" + encodeURIComponent(systemPrompt) + "&max_tokens=120";
+    var url = "https://api.apisfreellm.com/ask?q=" + encodeURIComponent(q);
     fetch.fetch({
       url: url,
       method: "GET",
