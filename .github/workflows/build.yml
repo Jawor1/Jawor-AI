@@ -1,0 +1,38 @@
+name: Build JAWOR AI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Build Vela package
+        run: npx aiot build
+      - name: Verify RPK
+        shell: bash
+        run: |
+          set -e
+          RPK="$(find . -type f -name '*.rpk' -size +0c | head -n 1)"
+          if [ -z "$RPK" ]; then
+            echo "No non-empty .rpk package was produced"
+            exit 1
+          fi
+          echo "RPK_PATH=$RPK" >> "$GITHUB_ENV"
+          echo "Built package: $RPK"
+      - name: Upload RPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jawor-ai-rpk
+          path: ${{ env.RPK_PATH }}
+          if-no-files-found: error
