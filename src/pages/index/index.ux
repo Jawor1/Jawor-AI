@@ -3,7 +3,10 @@
     <text class="brand">JAWOR AI</text>
     <text class="subtitle">Спроси меня</text>
     <div class="mic-ring" @click="toggleListening">
-      <text class="mic">●</text>
+      <div class="mic-body"></div>
+      <div class="mic-arc"></div>
+      <div class="mic-stem"></div>
+      <div class="mic-base"></div>
     </div>
     <text class="hint">{{ status }}</text>
     <div class="toggle-row" @click="toggleSpeech">
@@ -11,6 +14,7 @@
       <text class="toggle-value">{{ speechEnabled ? "ВКЛ" : "ВЫКЛ" }}</text>
     </div>
     <text class="answer">{{ answer }}</text>
+    <text class="footnote">Быстрый помощник на запястье</text>
   </div>
 </template>
 <script>
@@ -31,12 +35,16 @@ export default {
 <style>
 .page { width: 100%; height: 100%; border-radius: 240px; background-color: #050914; flex-direction: column; align-items: center; justify-content: center; padding: 28px; }
 .brand { color: #eaf5ff; font-size: 25px; font-weight: 700; margin-bottom: 5px; }
-.subtitle { color: #7e9ab8; font-size: 17px; margin-bottom: 22px; }
-.mic-ring { width: 132px; height: 132px; border-radius: 66px; border: 5px solid #087dff; background: linear-gradient(140deg, #102b55, #071426); align-items: center; justify-content: center; }
-.mic { color: #eaf5ff; font-size: 46px; }
-.hint { color: #8eb6e5; font-size: 14px; margin-top: 14px; }
-.toggle-row { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 22px; padding: 9px 12px; border-radius: 18px; background-color: #101d31; }
+.subtitle { color: #7e9ab8; font-size: 17px; margin-bottom: 20px; }
+.mic-ring { width: 126px; height: 126px; border-radius: 63px; border: 5px solid #087dff; background-color: #0b1c35; align-items: center; justify-content: center; }
+.mic-body { width: 30px; height: 54px; border-radius: 15px; background-color: #eaf5ff; }
+.mic-arc { width: 64px; height: 38px; border-bottom-width: 6px; border-left-width: 6px; border-right-width: 6px; border-color: #eaf5ff; border-bottom-left-radius: 30px; border-bottom-right-radius: 30px; margin-top: -17px; }
+.mic-stem { width: 6px; height: 17px; background-color: #eaf5ff; margin-top: 0px; }
+.mic-base { width: 34px; height: 6px; border-radius: 3px; background-color: #eaf5ff; }
+.hint { color: #8eb6e5; font-size: 14px; margin-top: 12px; }
+.toggle-row { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 18px; padding: 9px 12px; border-radius: 18px; background-color: #101d31; }
 .toggle-label { color: #dceaff; font-size: 14px; }
 .toggle-value { color: #35b8ff; font-size: 13px; font-weight: 700; }
 .answer { color: #a9bed8; font-size: 13px; text-align: center; margin-top: 12px; }
+.footnote { color: #526b89; font-size: 10px; margin-top: 8px; }
 </style>
