@@ -1,8 +1,8 @@
 {
   "package": "com.jawor.ai",
   "name": "JAWOR AI",
-  "versionName": "0.5.5",
-  "versionCode": 10,
+  "versionName": "0.5.6",
+  "versionCode": 11,
   "minPlatformVersion": 1000,
   "icon": "/common/icon-v5.svg",
   "deviceTypeList": [
