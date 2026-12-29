@@ -2,24 +2,22 @@
 
 Lightweight Russian AI assistant for Xiaomi Vela smartwatches.
 
-## Current prototype
+## Version 0.5.0
+- Redesigned main screen for a round 480×480 watch display.
+- Large tap-to-start / tap-to-stop voice recording control.
+- Voice recording uses Vela `system.record`; Xiaomi Watch S5 is listed as supported by Xiaomi's Vela documentation.
+- Recorded WAV is uploaded to a no-key speech-to-text service (Whisper, Russian), then the transcript is sent to the AI endpoint.
+- Manual Russian QWERTY keyboard is a separate full-screen mode with larger keys.
+- Added answer playback through Vela `system.audio` using a no-key Google Translate TTS URL.
+- Added manual replay button and optional automatic speech.
+- New round icon asset and manifest path.
 
-- Russian-first interface with a compact on-screen keyboard.
-- Short-answer AI chat through a public no-key endpoint.
-- Experimental voice input: records up to 6 seconds on Xiaomi Watch S5, uploads the WAV file to a public speech-to-text service, then submits the transcript to the AI.
-- Voice recognition service currently used: `https://notetakers.vipresearch.ca/stt/v1/transcribe` (Whisper, Russian). The public service advertises 10 requests/day/IP and no API key; availability and limits are not guaranteed.
-- Spoken answer playback and a real system widget are not yet implemented or confirmed.
+## External services and limitations
+AI endpoint: `https://api.apisfreellm.com/v1/chat/completions`, model `free-ai`.
+Speech-to-text: `https://notetakers.vipresearch.ca/stt/v1/transcribe`. Public documentation states no API key and a limit of 10 requests/day/IP.
+Speech playback uses Google's public Translate TTS URL. This is an unofficial no-key endpoint, not a guaranteed public API.
 
-## External services and privacy
+Audio and question text are sent to third-party services. Do not dictate passwords or confidential information. Internet access is required. Free endpoints may rate-limit, change, or stop working.
 
-AI endpoint: `https://api.apisfreellm.com/v1/chat/completions`, model `free-ai`, no API key according to provider documentation.
-Speech endpoint: `https://notetakers.vipresearch.ca/stt/v1/transcribe`, no API key according to its published docs.
-
-Both are third-party services. Audio and question text leave the watch and are processed by those providers. Do not dictate passwords, personal information, or confidential material. Internet access is required. Free services can change or become unavailable.
-
-## Build
-
-GitHub Actions runs on pushes to `main` or manually from **Actions → Build JAWOR AI**.
-The workflow builds the Vela app, verifies that a non-empty `.rpk` exists, and uploads it as an artifact.
-
-A successful CI build does not prove that the app works on the physical Xiaomi Watch S5. Test microphone permission, audio upload, transcription, and AI response on the watch.
+## Build and testing
+GitHub Actions builds the Vela package and uploads the RPK. A successful build verifies packaging only; microphone, upload, transcription, AI response, and audio playback must still be tested on a physical Xiaomi Watch S5.
