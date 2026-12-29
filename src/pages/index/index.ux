@@ -211,7 +211,7 @@ export default {
         "Accept": "application/json"
       },
       data: JSON.stringify({
-        model: "kilo-auto/free",
+        model: "minimax/minimax-m2.1:free",
         messages: [
           { role: "system", content: "Ты краткий и точный помощник. Отвечай на русском языке, простыми словами. Для простых вопросов отвечай в 1-3 предложениях. Если не уверен, честно скажи об этом." },
           { role: "user", content: q }
