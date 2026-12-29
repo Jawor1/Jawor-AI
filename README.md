@@ -1,14 +1,17 @@
 # JAWOR AI
 
-Lightweight Russian voice-assistant concept for Xiaomi Vela smartwatches.
+Lightweight Russian AI assistant for Xiaomi Vela smartwatches.
 
-## Current MVP status
+## Current MVP
 
-- Russian-first watch interface.
-- Round launcher icon concept and round microphone control.
-- Speech-output preference toggle (UI only at this stage).
-- Voice recognition, network requests and answer playback are not yet implemented.
-- A system home-screen widget is not yet confirmed as supported by the target firmware/API.
+- Russian-first watch interface with a compact on-screen keyboard.
+- Short-answer AI chat through a public no-key endpoint.
+- Prompt tuned for concise, direct answers in Russian.
+- Voice recognition, spoken response playback, and a real system widget are not yet implemented or confirmed on Xiaomi Watch S5.
+
+## AI service
+
+The current prototype calls the third-party API at `https://api.apisfreellm.com/v1/chat/completions` using model `free-ai`, without an API key or account according to the provider's published documentation. This is an external community service: availability, privacy practices, and rate limits can change. Do not send passwords, personal information, or confidential data. The app requires internet access on the watch.
 
 ## Build
 
