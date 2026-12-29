@@ -14,8 +14,13 @@
       <text class="query-text">{{ question || "Нажми сюда и введи вопрос" }}</text>
     </div>
     <div class="action-row">
+      <div class="mic-button" @click="startVoice">
+        <text class="mic-label">{{ isRecording ? "●" : "🎙" }}</text>
+      </div>
+      <div class="search-button" @click="askQuestion">
+        <text class="search-label">{{ loading ? "..." : "СПРОСИТЬ" }}</text>
+      </div>
       <div class="action-button" @click="clearQuestion"><text class="action-label">⌫</text></div>
-      <div class="search-button" @click="askQuestion"><text class="search-label">{{ loading ? "..." : "СПРОСИТЬ" }}</text></div>
     </div>
     <text class="status">{{ status }}</text>
     <div class="answer-card">
@@ -39,21 +44,24 @@
         <text class="key special-key done-key" @click="hideKeyboard">ГОТОВО</text>
       </div>
     </div>
-    <text class="footnote">ИИ • кратко и по существу</text>
+    <text class="footnote">Голосовой ввод • до 6 секунд</text>
   </div>
 </template>
 <script>
 import fetch from '@system.fetch'
+import record from '@system.record'
+import uploadtask from '@system.uploadtask'
 export default {
   private: {
     question: "",
-    status: "Введи вопрос и нажми «СПРОСИТЬ»",
+    status: "Введи вопрос или нажми микрофон",
     answerTitle: "Ответ ИИ",
     answer: "Здесь появится короткий и понятный ответ.",
     source: "",
     loading: false,
     keyboardVisible: false,
     speechEnabled: false,
+    isRecording: false,
     keys1: ["й","ц","у","к","е","н","г","ш","щ","з","х"],
     keys2: ["ф","ы","в","а","п","р","о","л","д","ж","э"],
     keys3: ["я","ч","с","м","и","т","ь","б","ю","ё"]
@@ -72,11 +80,81 @@ export default {
   },
   clearQuestion() {
     this.question = "";
-    this.status = "Введи вопрос";
+    this.status = "Введи вопрос или нажми микрофон";
     this.answerTitle = "Ответ ИИ";
     this.answer = "Здесь появится короткий и понятный ответ.";
     this.source = "";
     this.keyboardVisible = true;
+  },
+  startVoice() {
+    var that = this;
+    if (this.isRecording || this.loading) return;
+    this.keyboardVisible = false;
+    this.isRecording = true;
+    this.status = "Слушаю... говори сейчас";
+    this.answerTitle = "Голосовой ввод";
+    this.answer = "Запись длится до 6 секунд.";
+    this.source = "";
+    record.start({
+      duration: 6000,
+      sampleRate: 16000,
+      numberOfChannels: 1,
+      encodeBitRate: 256000,
+      format: "wav",
+      success: function(result) {
+        that.isRecording = false;
+        if (!result || !result.uri) {
+          that.status = "Не удалось получить аудиозапись";
+          that.answer = "Попробуй нажать микрофон ещё раз.";
+          return;
+        }
+        that.status = "Распознаю речь...";
+        that.answer = "Отправляю запись на распознавание";
+        uploadtask.uploadFile({
+          url: "https://notetakers.vipresearch.ca/stt/v1/transcribe",
+          filePath: result.uri,
+          name: "file",
+          formData: { engine: "whisper", language: "ru" },
+          timeout: 45000,
+          success: function(uploadResult) {
+            var payload = uploadResult && uploadResult.data;
+            var parsed = payload;
+            if (typeof payload === "string") {
+              try { parsed = JSON.parse(payload); } catch (e) { parsed = { text: payload }; }
+            }
+            var transcript = parsed && (parsed.text || parsed.transcript ||
+              (parsed.data && (parsed.data.text || parsed.data.transcript)) ||
+              (parsed.result && (parsed.result.text || parsed.result.transcript)));
+            if (uploadResult && uploadResult.statusCode >= 200 &&
+                uploadResult.statusCode < 300 && transcript && String(transcript).trim()) {
+              that.question = String(transcript).trim();
+              that.status = "Речь распознана — отправляю вопрос";
+              that.answerTitle = "Ваш вопрос";
+              that.answer = that.question;
+              that.source = "";
+              that.askQuestion();
+            } else {
+              that.status = "Не удалось распознать речь";
+              that.answerTitle = "Попробуй ещё раз";
+              that.answer = "Скажи фразу чётче и ближе к микрофону.";
+            }
+          },
+          fail: function(error, code) {
+            that.status = "Сервис распознавания недоступен";
+            that.answerTitle = "Ошибка голосового ввода";
+            that.answer = "Попробуй позже или введи вопрос текстом.";
+            console.info("JAWOR STT upload failed: " + code + " " + error);
+          }
+        });
+      },
+      fail: function(error, code) {
+        that.isRecording = false;
+        that.status = "Нет доступа к микрофону";
+        that.answerTitle = "Запись не началась";
+        that.answer = "Проверь разрешения приложения и попробуй снова.";
+        console.info("JAWOR recording failed: " + code + " " + error);
+      }
+    });
   },
   askQuestion() {
     var that = this;
@@ -146,7 +224,7 @@ export default {
     this.status = this.speechEnabled ? "Озвучка будет подключена следующим этапом" : "Текстовый режим";
   },
   openSettings() {
-    this.status = "Настройки добавим после проверки ИИ";
+    this.status = "Настройки добавим после проверки голосового ввода";
   }
 };
 </script>
@@ -162,9 +240,11 @@ export default {
 .query-box { width: 100%; min-height: 43px; border-radius: 14px; background-color: #101d31; border-width: 1px; border-color: #24527e; padding: 8px 10px; justify-content: center; }
 .query-text { color: #eaf5ff; font-size: 13px; text-align: center; }
 .action-row { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 7px; }
-.action-button { width: 38px; height: 32px; border-radius: 12px; background-color: #1a2c43; align-items: center; justify-content: center; }
-.action-label { color: #eaf5ff; font-size: 18px; }
-.search-button { width: 72%; height: 32px; border-radius: 12px; background-color: #087dff; align-items: center; justify-content: center; }
+.mic-button { width: 38px; height: 38px; border-radius: 19px; background-color: #087dff; border-width: 2px; border-color: #159cff; align-items: center; justify-content: center; }
+.mic-label { color: #ffffff; font-size: 18px; font-weight: 700; }
+.action-button { width: 30px; height: 32px; border-radius: 10px; background-color: #1a2c43; align-items: center; justify-content: center; }
+.action-label { color: #eaf5ff; font-size: 17px; }
+.search-button { flex: 1; height: 34px; margin-left: 7px; margin-right: 7px; border-radius: 12px; background-color: #087dff; align-items: center; justify-content: center; }
 .search-label { color: #ffffff; font-size: 13px; font-weight: 700; }
 .status { color: #7eb9ec; font-size: 11px; margin-top: 6px; }
 .answer-card { width: 100%; flex: 1; min-height: 75px; background-color: #0c1728; border-radius: 15px; border-width: 1px; border-color: #1b3858; padding: 9px 10px; margin-top: 6px; flex-direction: column; }
