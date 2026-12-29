@@ -169,30 +169,44 @@ export default {
     if (this.loading) return;
     this.keyboardVisible = false;
     this.loading = true;
-    this.status = "Отправляю запрос...";
+    this.status = "Подключаюсь к ИИ...";
     this.answer = "Подожди немного";
-    var url = "https://api.apisfreellm.com/ask?q=" + encodeURIComponent(q);
     fetch.fetch({
-      url: url,
-      method: "GET",
+      url: "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+      method: "POST",
       responseType: "text",
-      header: { "Accept": "text/plain, application/json" },
+      header: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      data: JSON.stringify({
+        model: "minimax/minimax-m2.1:free",
+        messages: [
+          { role: "system", content: "Ты краткий и точный помощник. Отвечай на русском языке, простыми словами. Для простых вопросов отвечай в 1-3 предложениях. Если не уверен, честно скажи об этом." },
+          { role: "user", content: q }
+        ],
+        temperature: 0.3,
+        max_tokens: 160,
+        stream: false
+      }),
       success: function(response) {
         that.loading = false;
-        var raw = response && response.data;
+        var payload = response && response.data;
+        var parsed = payload;
+        if (typeof payload === "string") {
+          try { parsed = JSON.parse(payload); } catch (e) { parsed = null; }
+        }
         var content = "";
-        if (typeof raw === "string") {
-          content = raw.trim();
-          if (content.charAt(0) === "{") {
-            try {
-              var parsed = JSON.parse(content);
-              content = (parsed.answer || parsed.response || parsed.message ||
-                (parsed.choices && parsed.choices[0] && parsed.choices[0].message &&
-                parsed.choices[0].message.content) || "").trim();
-            } catch (e) {}
+        if (parsed && parsed.choices && parsed.choices[0] &&
+            parsed.choices[0].message) {
+          var message = parsed.choices[0].message.content;
+          if (typeof message === "string") content = message.trim();
+          else if (message && message.length) {
+            for (var i = 0; i < message.length; i++) {
+              if (message[i] && message[i].text) content += message[i].text;
+            }
+            content = content.trim();
           }
-        } else if (raw && typeof raw === "object") {
-          content = (raw.answer || raw.response || raw.message || "").trim();
         }
         if (response && response.code >= 200 && response.code < 300 && content) {
           that.lastAnswer = content;
@@ -200,16 +214,18 @@ export default {
           that.status = "Готово";
           if (that.autoSpeak) that.speakAnswer();
         } else {
-          that.status = "Ошибка ответа: HTTP " + (response ? response.code : "?");
-          that.answer = content || "Сервис не вернул ответ. Попробуй ещё раз.";
-          console.info("JAWOR AI unexpected response: " + JSON.stringify(response));
+          var detail = parsed && parsed.error &&
+            (parsed.error.message || parsed.error.type);
+          that.status = "Ответ сервера: HTTP " + (response ? response.code : "?");
+          that.answer = detail || "Сервис не вернул ответ. Попробуй ещё раз.";
+          console.info("JAWOR Kilo response: " + JSON.stringify(response));
         }
       },
       fail: function(error, code) {
         that.loading = false;
-        that.status = "Ошибка запроса: " + code;
-        that.answer = "Не удалось связаться с ИИ. Проверь интернет на часах и повтори попытку.";
-        console.info("JAWOR AI GET request failed: " + code + " " + error);
+        that.status = "Ошибка соединения: " + code;
+        that.answer = "Не удалось подключиться к Kilo AI. Код: " + code + ".";
+        console.info("JAWOR Kilo request failed: " + code + " " + error);
       }
     });
   },
