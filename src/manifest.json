@@ -1,8 +1,8 @@
 {
   "package": "com.jawor.ai",
   "name": "JAWOR AI",
-  "versionName": "0.3.0",
-  "versionCode": 3,
+  "versionName": "0.4.0",
+  "versionCode": 4,
   "minPlatformVersion": 1000,
   "icon": "/common/icon.svg",
   "deviceTypeList": ["watch"],
@@ -10,7 +10,9 @@
     { "name": "system.router" },
     { "name": "system.device" },
     { "name": "system.prompt" },
-    { "name": "system.fetch" }
+    { "name": "system.fetch" },
+    { "name": "system.record" },
+    { "name": "system.uploadtask" }
   ],
   "config": { "logLevel": "log", "designWidth": "device-width" },
   "display": { "backgroundColor": "#050914" },
