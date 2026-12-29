@@ -9,53 +9,174 @@
       </div>
     </div>
     <text class="brand">JAWOR AI</text>
-    <text class="subtitle">Спроси меня</text>
-    <div class="mic-ring" @click="toggleListening">
-      <div class="mic-body"></div>
-      <div class="mic-arc"></div>
-      <div class="mic-stem"></div>
-      <div class="mic-base"></div>
+    <text class="subtitle">Задай вопрос</text>
+    <div class="query-box" @click="showKeyboard">
+      <text class="query-text">{{ question || "Нажми сюда и введи вопрос" }}</text>
     </div>
-    <text class="hint">{{ status }}</text>
-    <text class="speech-caption">Озвучка {{ speechEnabled ? "включена" : "выключена" }}</text>
-    <text class="answer">{{ answer }}</text>
-    <text class="footnote">Быстрый помощник на запястье</text>
+    <div class="action-row">
+      <div class="action-button" @click="clearQuestion"><text class="action-label">⌫</text></div>
+      <div class="search-button" @click="askQuestion"><text class="search-label">{{ loading ? "..." : "НАЙТИ" }}</text></div>
+    </div>
+    <text class="status">{{ status }}</text>
+    <div class="answer-card">
+      <text class="answer-title">{{ answerTitle }}</text>
+      <text class="answer">{{ answer }}</text>
+      <text class="source">{{ source }}</text>
+    </div>
+    <div class="keyboard" show="{{ keyboardVisible }}">
+      <div class="key-row">
+        <text class="key" for="{{item in keys1}}" @click="addChar(item)">{{item}}</text>
+      </div>
+      <div class="key-row">
+        <text class="key" for="{{item in keys2}}" @click="addChar(item)">{{item}}</text>
+      </div>
+      <div class="key-row">
+        <text class="key" for="{{item in keys3}}" @click="addChar(item)">{{item}}</text>
+      </div>
+      <div class="key-row bottom-row">
+        <text class="key special-key" @click="addChar(' ')">ПРОБЕЛ</text>
+        <text class="key special-key" @click="deleteChar">←</text>
+        <text class="key special-key done-key" @click="hideKeyboard">ГОТОВО</text>
+      </div>
+    </div>
+    <text class="footnote">Ответы из русской Википедии</text>
   </div>
 </template>
 <script>
+import fetch from '@system.fetch'
 export default {
   private: {
-    status: "Нажми на микрофон",
+    question: "",
+    status: "Введи вопрос для поиска",
+    answerTitle: "Твой ответ",
+    answer: "Здесь появится краткая справка.",
+    source: "",
+    loading: false,
+    keyboardVisible: false,
     speechEnabled: false,
-    answer: "Здесь появится ответ на твой вопрос."
+    keys1: ["й","ц","у","к","е","н","г","ш","щ","з","х"],
+    keys2: ["ф","ы","в","а","п","р","о","л","д","ж","э"],
+    keys3: ["я","ч","с","м","и","т","ь","б","ю","ё"]
   },
-  toggleListening() {
-    this.status = "Голосовой ввод подключим следующим этапом";
+  showKeyboard() {
+    this.keyboardVisible = true;
+  },
+  hideKeyboard() {
+    this.keyboardVisible = false;
+  },
+  addChar(value) {
+    if (this.question.length < 90) this.question = this.question + value;
+  },
+  deleteChar() {
+    this.question = this.question.slice(0, -1);
+  },
+  clearQuestion() {
+    this.question = "";
+    this.status = "Введи вопрос для поиска";
+    this.answerTitle = "Твой ответ";
+    this.answer = "Здесь появится краткая справка.";
+    this.source = "";
+    this.keyboardVisible = true;
+  },
+  askQuestion() {
+    var that = this;
+    var q = (this.question || "").trim();
+    if (!q) {
+      this.status = "Сначала введи вопрос";
+      this.keyboardVisible = true;
+      return;
+    }
+    this.keyboardVisible = false;
+    this.loading = true;
+    this.status = "Ищу информацию...";
+    this.answerTitle = "Поиск";
+    this.answer = "Подожди немного";
+    this.source = "";
+    var searchUrl = "https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=" +
+      encodeURIComponent(q) + "&format=json&utf8=1&srlimit=1";
+    fetch.fetch({
+      url: searchUrl,
+      responseType: "json",
+      header: { "User-Agent": "JAWOR-AI/0.2 (Xiaomi Vela watch)" },
+      success: function(response) {
+        var items = response && response.data && response.data.query && response.data.query.search;
+        if (!items || !items.length) {
+          that.loading = false;
+          that.status = "Ничего не найдено";
+          that.answerTitle = "Нет результата";
+          that.answer = "Попробуй сформулировать вопрос иначе.";
+          return;
+        }
+        var title = items[0].title;
+        var summaryUrl = "https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title);
+        fetch.fetch({
+          url: summaryUrl,
+          responseType: "json",
+          header: { "User-Agent": "JAWOR-AI/0.2 (Xiaomi Vela watch)" },
+          success: function(result) {
+            var data = result && result.data;
+            that.loading = false;
+            if (data && data.extract) {
+              that.status = "Готово";
+              that.answerTitle = data.title || title;
+              that.answer = data.extract;
+              that.source = "Источник: ru.wikipedia.org";
+            } else {
+              that.status = "Не удалось получить статью";
+              that.answerTitle = title;
+              that.answer = "Попробуй другой запрос.";
+            }
+          },
+          fail: function() {
+            that.loading = false;
+            that.status = "Ошибка загрузки ответа";
+            that.answer = "Проверь подключение часов к интернету.";
+          }
+        });
+      },
+      fail: function() {
+        that.loading = false;
+        that.status = "Не удалось подключиться";
+        that.answerTitle = "Нет соединения";
+        that.answer = "Проверь Wi-Fi или интернет на часах.";
+      }
+    });
   },
   toggleSpeech() {
     this.speechEnabled = !this.speechEnabled;
+    this.status = this.speechEnabled ? "Озвучка пока не подключена" : "Текстовый режим";
   },
   openSettings() {
-    this.status = "Настройки подключим следующим этапом";
+    this.status = "Настройки будут добавлены отдельно";
   }
 };
 </script>
 <style>
-.page { width: 100%; height: 100%; border-radius: 240px; background-color: #050914; flex-direction: column; align-items: center; justify-content: center; padding: 25px; }
-.topbar { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 5px; }
-.corner-button { width: 42px; height: 42px; border-radius: 21px; align-items: center; justify-content: center; border-width: 2px; }
+.page { width: 100%; height: 100%; border-radius: 240px; background-color: #050914; flex-direction: column; align-items: center; justify-content: flex-start; padding: 22px 26px; }
+.topbar { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.corner-button { width: 38px; height: 38px; border-radius: 19px; align-items: center; justify-content: center; border-width: 2px; }
 .sound-button { background-color: #102b4b; border-color: #159cff; }
 .settings-button { background-color: #101d31; border-color: #38516e; }
-.corner-symbol { color: #eaf5ff; font-size: 23px; font-weight: 700; }
-.brand { color: #eaf5ff; font-size: 25px; font-weight: 700; margin-bottom: 5px; }
-.subtitle { color: #7e9ab8; font-size: 17px; margin-bottom: 15px; }
-.mic-ring { width: 116px; height: 116px; border-radius: 58px; border: 5px solid #087dff; background-color: #0b1c35; align-items: center; justify-content: center; }
-.mic-body { width: 28px; height: 48px; border-radius: 14px; background-color: #eaf5ff; }
-.mic-arc { width: 60px; height: 34px; border-bottom-width: 6px; border-left-width: 6px; border-right-width: 6px; border-color: #eaf5ff; border-bottom-left-radius: 30px; border-bottom-right-radius: 30px; margin-top: -15px; }
-.mic-stem { width: 6px; height: 14px; background-color: #eaf5ff; }
-.mic-base { width: 32px; height: 6px; border-radius: 3px; background-color: #eaf5ff; }
-.hint { color: #8eb6e5; font-size: 13px; margin-top: 10px; text-align: center; }
-.speech-caption { color: #35b8ff; font-size: 11px; margin-top: 5px; }
-.answer { color: #a9bed8; font-size: 12px; text-align: center; margin-top: 10px; }
-.footnote { color: #526b89; font-size: 9px; margin-top: 6px; }
+.corner-symbol { color: #eaf5ff; font-size: 21px; font-weight: 700; }
+.brand { color: #eaf5ff; font-size: 23px; font-weight: 700; margin-bottom: 1px; }
+.subtitle { color: #7e9ab8; font-size: 14px; margin-bottom: 8px; }
+.query-box { width: 100%; min-height: 43px; border-radius: 14px; background-color: #101d31; border-width: 1px; border-color: #24527e; padding: 8px 10px; justify-content: center; }
+.query-text { color: #eaf5ff; font-size: 13px; text-align: center; }
+.action-row { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 7px; }
+.action-button { width: 38px; height: 32px; border-radius: 12px; background-color: #1a2c43; align-items: center; justify-content: center; }
+.action-label { color: #eaf5ff; font-size: 18px; }
+.search-button { width: 72%; height: 32px; border-radius: 12px; background-color: #087dff; align-items: center; justify-content: center; }
+.search-label { color: #ffffff; font-size: 13px; font-weight: 700; }
+.status { color: #7eb9ec; font-size: 11px; margin-top: 6px; }
+.answer-card { width: 100%; flex: 1; min-height: 75px; background-color: #0c1728; border-radius: 15px; border-width: 1px; border-color: #1b3858; padding: 9px 10px; margin-top: 6px; flex-direction: column; }
+.answer-title { color: #45baff; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.answer { color: #d5e5f6; font-size: 11px; }
+.source { color: #5d82a8; font-size: 9px; margin-top: 4px; }
+.keyboard { width: 100%; flex-direction: column; margin-top: 6px; }
+.key-row { width: 100%; flex-direction: row; justify-content: center; margin-bottom: 3px; }
+.key { flex: 1; height: 27px; border-radius: 6px; background-color: #172a43; color: #ffffff; font-size: 12px; font-weight: 600; text-align: center; margin-left: 1px; margin-right: 1px; }
+.bottom-row { justify-content: space-between; }
+.special-key { font-size: 9px; background-color: #244364; }
+.done-key { background-color: #087dff; }
+.footnote { color: #526b89; font-size: 8px; margin-top: 4px; }
 </style>
