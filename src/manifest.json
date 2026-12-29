@@ -1,8 +1,8 @@
 {
   "package": "com.jawor.ai",
   "name": "JAWOR AI",
-  "versionName": "0.5.3",
-  "versionCode": 8,
+  "versionName": "0.5.4",
+  "versionCode": 9,
   "minPlatformVersion": 1000,
   "icon": "/common/icon-v5.svg",
   "deviceTypeList": [
@@ -29,6 +29,9 @@
     },
     {
       "name": "system.audio"
+    },
+    {
+      "name": "system.file"
     }
   ],
   "config": {
